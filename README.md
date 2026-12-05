@@ -23,6 +23,8 @@ The system is designed to be modular, with different functionalities encapsulate
 
 ## Getting Started
 
+**Setting up the robot's Raspberry Pi: start with [`PI_SETUP.md`](PI_SETUP.md).** It lists everything the Pi needs (boot configuration, UARTs, pins, services) and where each part is explained.
+
 1.  **Setup ROS2:** Use the `Ubuntu_24_04_LTS_Install_ROS2_Jazzy.sh` script to install ROS2 Jazzy on your system (both PC and Pi if needed).
 2.  **Setup Camera:** On the Raspberry Pi, use `Ubuntu_24_04_LTS_SetupCameraModule3.sh` to configure the camera module.
 3.  **Docker Environment:** For a containerized setup, use the scripts in the `DockerROS2` directories inside `ROS2_Pi` and `PC-side-Software` to build and run a Docker container with the ROS2 environment.

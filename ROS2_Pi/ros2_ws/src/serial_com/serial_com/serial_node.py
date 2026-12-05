@@ -2,6 +2,7 @@
 #
 # To ensure proper serial communication with this ROS 2 node,
 # the Raspberry Pi on which it is running must be configured correctly.
+# The full Pi setup is in PI_SETUP.md at the repo root (section 2: boot configuration).
 #
 # Configuration Steps:
 #
