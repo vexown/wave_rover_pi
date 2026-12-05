@@ -77,8 +77,15 @@ kernel package hold and the read-only boot partition (`bootfs`) are set up from
 
 ## 4. GNSS module
 
-u-blox NEO-M8N on a GY-GPS6MV2 board, wired straight to the Pi's uart5
-(GPIO12 = TXD5, GPIO13 = RXD5: datasheet §5.1.2, GPIO Alternate Functions):
+u-blox module on a GY-GPS6MV2 board, wired straight to the Pi's uart5
+(GPIO12 = TXD5, GPIO13 = RXD5: datasheet §5.1.2, GPIO Alternate Functions).
+
+The board was sold as a NEO-M8N and the module's sticker says M8N, but the
+module reports itself as a **NEO-M8L** (`MOD=NEO-M8L-0`, firmware
+`ADR 4.21`, protocol version 19.20) in its answer to a UBX-MON-VER poll.
+ADR is u-blox's automotive dead-reckoning firmware. For plain position
+output it behaves like any M8 receiver: the same NMEA sentences and the same
+UBX protocol (u-blox M8 Receiver Description, UBX-13003221).
 
 | GPS board | Pi |
 |---|---|
@@ -89,11 +96,20 @@ u-blox NEO-M8N on a GY-GPS6MV2 board, wired straight to the Pi's uart5
 Both sides use 3.3 V logic. The Pi's GPIO inputs take at most 3.3 V
 (datasheet, VIH max = VDD IO = 3.3 V).
 
-Tested 2026-12-05: NMEA arrives on `/dev/ttyAMA5` at 9600 baud. A position fix
-has not been tested yet. The module reports `More than 100 frame errors, UART RX
-was disabled`: its receive line saw garbage, probably while the Pi was booting
-(GPIO12 is pulled low by default until uart5 takes it over; not verified). That
-only matters for sending commands to the module; reading the position works.
+Tested 2026-12-05, both directions at 9600 baud:
+
+- Module to Pi: NMEA sentences arrive on `/dev/ttyAMA5`.
+- Pi to module: a UBX-MON-VER poll (`B5 62 0A 04 00 00 0E 34`, Receiver
+  Description §32.16.13.1) is answered with the module's version.
+
+A position fix has not been tested yet (indoors, 0 satellites).
+
+Once, before a reboot, the module printed `More than 100 frame errors, UART RX
+was disabled` every second. The module prints that message for each second
+in which its receive line got more than 100 bad bytes (Receiver Description
+§11.3). It has not come back since; the cause is unknown. If it returns,
+check that GPIO12 is in alt4 (TXD5) and that the wire is on pin 32. Its
+neighbours, pins 30 and 34, are both GND.
 
 This replaces the separate navigation ESP32 (`wave_rover_navigation` repo),
 which read the module and sent the position over ESP-NOW to the driver ESP32.
