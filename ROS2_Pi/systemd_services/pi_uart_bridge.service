@@ -1,8 +1,8 @@
 [Unit]
 Description=Raspberry Pi to ESP32 UART bridge (Xbox controller frames and Pi status line)
-# No longer requires xboxdrv to be running at start - will wait for controller
-After=network.target
-# Remove restart limits to allow unlimited retries when controller connects/disconnects
+# Controller frames arrive over the wfb-ng tunnel; the script waits until the tunnel address exists
+After=network.target wifibroadcast@drone.service
+# Never give up retrying
 StartLimitIntervalSec=0
 
 [Service]

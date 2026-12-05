@@ -26,8 +26,7 @@ wires go to the board's **second 40-pin header (P2)**. Its numbering is
 
    | Service | Does |
    |---|---|
-   | `pi_uart_bridge` | Xbox controller frames and the Pi's status line to the ESP32 (`/dev/ttyS0`) |
-   | `xbox360_pad` | `xboxdrv`, the Xbox 360 wireless controller driver |
+   | `pi_uart_bridge` | Xbox controller frames and the Pi's status line to the ESP32 (`/dev/ttyS0`). The frames come from the handheld controller over the FPV link's tunnel (UDP on `10.5.0.2:5800`, §3)|
    | `ros2_serial_nodes` | `serial_node`: text from the ESP32 to the `/uart_data` topic |
    | `ros2_imu_parser` | IMU data from `/uart_data` to `/imu/data` |
    | `ros2_gps_parser` | GPS position from `/uart_data` to `/gps/fix` (to be changed, see §4) |
@@ -69,11 +68,13 @@ console to the ESP32. Check:
 | 32, 33 | 12, 13 | GNSS (Pi TX, Pi RX) |
 | 19, 21, 23, 24, 26 | 10, 9, 11, 8, 7 | SPI0, enabled by `dtparam=spi=on` |
 
-## 3. FPV video (`wave_rover_wireless` repo)
+## 3. FPV video and controller link (`wave_rover_wireless` repo)
 
 The 5.8 GHz video link's radio driver, wfb-ng, the camera stream service, the
 kernel package hold and the read-only boot partition (`bootfs`) are set up from
-`wave_rover_wireless` INSTALL.md §2 (air side) and §6 (camera).
+`wave_rover_wireless` INSTALL.md §2 (air side) and §6 (camera). wfb-ng also
+creates the IP tunnel to the handheld (this Pi: `10.5.0.2`), which carries the
+controller frames (INSTALL.md §3.6).
 
 ## 4. GNSS module
 
