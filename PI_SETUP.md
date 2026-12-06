@@ -117,13 +117,21 @@ neighbours, pins 30 and 34, are both GND.
 
 - publishes each GGA sentence as `sensor_msgs/NavSatFix` on `/gps/fix`
   (status NO_FIX and NaN position while the module has no fix);
-- forwards the GGA and RMC sentences (position, speed, course, date) with a
-  valid checksum, unchanged, by UDP to the handheld over the FPV link's
-  tunnel: `10.5.0.1:5801`. The module's other sentences are not sent. If a send fails it
-  keeps reading, and logs the first failure and the first success after it.
-  A tunnel without a radio link gives no error (UDP), so the node
-  does not notice that.
+- forwards the GGA, RMC and GSA sentences (position, speed, course, date,
+  satellites used, DOPs) with a valid checksum, unchanged, by UDP to the
+  handheld over the FPV link's tunnel: `10.5.0.1:5801`. The module's other
+  sentences are not sent. If a send fails it keeps reading, and logs the
+  first failure and the first success after it. A tunnel without a radio
+  link gives no error (UDP), so the node does not notice that;
+- logs one line when the fix is acquired (GGA quality, satellites, HDOP) and
+  one when it is lost.
 
-Tested 2026-12-06 indoors (no fix): `/gps/fix` reports NO_FIX, and the GGA
-and RMC sentences arrive at the handheld once a second each. Not tested with
-a fix.
+Tested 2026-12-06:
+
+- Indoors (no fix): `/gps/fix` reports NO_FIX, and the GGA and RMC sentences
+  arrive at the handheld once a second each.
+- Outdoors, with only GGA and RMC forwarded: the module got a fix a few
+  minutes after the robot was taken outside (time to first fix not measured),
+  and FoxtrotGPS on the handheld showed the robot's position. It showed 0
+  satellites and no HDOP, which is why GSA is forwarded too.
+- Not tested yet: GSA forwarding, the fix log lines, `/gps/fix` with a fix.

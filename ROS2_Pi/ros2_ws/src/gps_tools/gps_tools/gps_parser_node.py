@@ -2,8 +2,9 @@
 """
 GPS node: reads the u-blox NEO-M8L on /dev/ttyAMA5 (PI_SETUP.md §4) and
   1. publishes the position from each GGA sentence as sensor_msgs/NavSatFix on /gps/fix,
-  2. forwards the GGA and RMC lines with a valid checksum, unchanged, by UDP to
-     the handheld over the wfb-ng tunnel (GS_ADDR, GS_PORT).
+  2. forwards the GGA, RMC and GSA lines with a valid checksum, unchanged, by UDP
+     to the handheld over the wfb-ng tunnel (GS_ADDR, GS_PORT),
+  3. logs when the fix is acquired or lost (once per change).
 
 Sources cited below:
   [RD]  u-blox 8 / u-blox M8 Receiver Description, UBX-13003221, R28 (30 January 2023)
@@ -32,11 +33,16 @@ GS_ADDR = '10.5.0.1'
 GS_PORT = 5801
 
 # GGA field indices [RD] §31.2.4.1, "Message Structure" table (field 0 is the message ID).
-GGA_LAT, GGA_NS, GGA_LON, GGA_EW, GGA_QUALITY, GGA_ALT, GGA_SEP = 2, 3, 4, 5, 6, 9, 11
+GGA_LAT, GGA_NS, GGA_LON, GGA_EW, GGA_QUALITY, GGA_NUMSV, GGA_HDOP, GGA_ALT, GGA_SEP = \
+    2, 3, 4, 5, 6, 7, 8, 9, 11
 # Sentences sent to the handheld for its map. GGA: position, fix quality, altitude
 # ([RD] §31.2.4.1). RMC: speed and course over ground, and the date, which GGA lacks
-# ([RD] §31.2.14.1). The module's other sentences are not sent: nothing uses them.
-FORWARDED_SENTENCES = ('GGA', 'RMC')
+# ([RD] §31.2.14.1). GSA: fix type, DOPs and the satellites used ([RD] §31.2.11.1);
+# with GGA and RMC only, FoxtrotGPS on the handheld showed 0 satellites and no HDOP
+# during a fix (2026-12-06). With several GNSS in use the module sends one GSA per
+# GNSS for each fix ([RD] §31.1.7).
+# The module's other sentences are not sent: nothing uses them.
+FORWARDED_SENTENCES = ('GGA', 'RMC', 'GSA')
 
 # Quality 0 = no fix [RD] §31.1.6, Position fix flags, note (2).
 GGA_QUALITY_NO_FIX = 0
@@ -75,6 +81,8 @@ class GpsParserNode(Node):
         # Log state changes only, not every line, so the journal is not flooded at 1 line per sentence.
         self.udp_ok = True
         self.serial_silent = False
+        # Fix state of the last GGA: None until the first one, then True/False.
+        self.has_fix = None
         self.get_logger().info(
             f'Reading {SERIAL_DEVICE} at {SERIAL_BAUD} baud, forwarding {"/".join(FORWARDED_SENTENCES)} to {GS_ADDR}:{GS_PORT}')
 
@@ -146,7 +154,23 @@ class GpsParserNode(Node):
                 return
             # Any other quality (1, 2, 4, 5, 6) is some kind of fix ([RD] §31.1.6, note (2)).
             msg.status.status = NavSatStatus.STATUS_FIX
+        self.log_fix_change(quality, f)
         self.publisher_.publish(msg)
+
+    def log_fix_change(self, quality, f):
+        """One journal line when the fix state changes, not one per sentence."""
+        has_fix = quality != GGA_QUALITY_NO_FIX
+        if has_fix == self.has_fix:
+            return
+        if has_fix:
+            # Fields 7 and 8 exist: publish_fix() read field 11 before calling this.
+            self.get_logger().info(
+                f'Fix acquired: GGA quality {quality}, {f[GGA_NUMSV]} satellites, HDOP {f[GGA_HDOP]}')
+        elif self.has_fix is None:
+            self.get_logger().info('No fix yet')
+        else:
+            self.get_logger().warn('Fix lost')
+        self.has_fix = has_fix
 
 
 def main(args=None):

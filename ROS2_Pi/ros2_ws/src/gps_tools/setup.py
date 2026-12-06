@@ -15,7 +15,7 @@ setup(
     zip_safe=True,
     maintainer='blankmcu',
     maintainer_email='vexown@gmail.com',
-    description='Reads the GNSS module on /dev/ttyAMA5, publishes /gps/fix and forwards the GGA and RMC sentences by UDP to the handheld',
+    description='Reads the GNSS module on /dev/ttyAMA5, publishes /gps/fix and forwards the GGA, RMC and GSA sentences by UDP to the handheld',
     license='Apache-2.0',
     tests_require=['pytest'],
     entry_points={

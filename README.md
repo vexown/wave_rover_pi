@@ -39,7 +39,7 @@ The system is designed to be modular, with different functionalities encapsulate
 The ROS2 nodes on the Pi can be launched automatically on boot using the provided systemd services. See `ROS2_Pi/systemd_services/SetupServices.sh` to enable them.
 
 The main nodes are:
--   `gps_parser_node`: Reads the GNSS module, publishes `/gps/fix` and forwards its GGA and RMC sentences to the handheld.
+-   `gps_parser_node`: Reads the GNSS module, publishes `/gps/fix` and forwards its GGA, RMC and GSA sentences to the handheld.
 -   `serial_node`: Handles serial communication.
 
 ### On the PC
