@@ -124,4 +124,6 @@ neighbours, pins 30 and 34, are both GND.
   A tunnel without a radio link gives no error (UDP), so the node
   does not notice that.
 
-Not tested on the robot yet.
+Tested 2026-12-06 indoors (no fix): `/gps/fix` reports NO_FIX, and the GGA
+and RMC sentences arrive at the handheld once a second each. Not tested with
+a fix.
