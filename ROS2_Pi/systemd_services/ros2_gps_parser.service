@@ -1,5 +1,5 @@
 [Unit]
-Description=ROS 2 GNSS NavSatFix Parser Node for rviz_satellite
+Description=GNSS module (/dev/ttyAMA5) to /gps/fix, and its NMEA sentences by UDP to the handheld
 After=network.target
 
 [Service]

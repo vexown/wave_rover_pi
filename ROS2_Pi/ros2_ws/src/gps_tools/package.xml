@@ -3,13 +3,13 @@
 <package format="3">
   <name>gps_tools</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Reads the GNSS module on /dev/ttyAMA5, publishes /gps/fix and forwards the GGA and RMC sentences by UDP to the handheld</description>
   <maintainer email="vexown@gmail.com">blankmcu</maintainer>
   <license>TODO: License declaration</license>
 
   <depend>rclpy</depend>
-  <depend>std_msgs</depend>
   <depend>sensor_msgs</depend>
+  <exec_depend>python3-serial</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

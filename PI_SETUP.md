@@ -29,7 +29,7 @@ wires go to the board's **second 40-pin header (P2)**. Its numbering is
    | `pi_uart_bridge` | Xbox controller frames and the Pi's status line to the ESP32 (`/dev/ttyS0`). The frames come from the handheld controller over the FPV link's tunnel (UDP on `10.5.0.2:5800`, §3)|
    | `ros2_serial_nodes` | `serial_node`: text from the ESP32 to the `/uart_data` topic |
    | `ros2_imu_parser` | IMU data from `/uart_data` to `/imu/data` |
-   | `ros2_gps_parser` | GPS position from `/uart_data` to `/gps/fix` (to be changed, see §4) |
+   | `ros2_gps_parser` | `gps_parser_node`: GNSS module (`/dev/ttyAMA5`) to `/gps/fix`, and its NMEA sentences by UDP to the handheld (`10.5.0.1:5801`, §4) |
    | `ros2_camera_feed` | ROS camera feed. Disabled on purpose: the camera is used by the FPV stream (§3) |
 
    After redeploying the workspace, restart `pi_uart_bridge` by hand so it
@@ -112,7 +112,16 @@ in which its receive line got more than 100 bad bytes (Receiver Description
 check that GPIO12 is in alt4 (TXD5) and that the wire is on pin 32. Its
 neighbours, pins 30 and 34, are both GND.
 
-This replaces the separate navigation ESP32 (`wave_rover_navigation` repo),
-which read the module and sent the position over ESP-NOW to the driver ESP32.
-`gps_parser_node` still parses that path's log text from `/uart_data`; it is
-to be changed to read `/dev/ttyAMA5`.
+`gps_parser_node` (service `ros2_gps_parser`) is the only reader of
+`/dev/ttyAMA5`. It:
+
+- publishes each GGA sentence as `sensor_msgs/NavSatFix` on `/gps/fix`
+  (status NO_FIX and NaN position while the module has no fix);
+- forwards the GGA and RMC sentences (position, speed, course, date) with a
+  valid checksum, unchanged, by UDP to the handheld over the FPV link's
+  tunnel: `10.5.0.1:5801`. The module's other sentences are not sent. If a send fails it
+  keeps reading, and logs the first failure and the first success after it.
+  A tunnel without a radio link gives no error (UDP), so the node
+  does not notice that.
+
+Not tested on the robot yet.
