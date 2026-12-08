@@ -3,7 +3,7 @@
 <package format="3">
   <name>gps_tools</name>
   <version>0.0.0</version>
-  <description>Reads the GNSS module on /dev/ttyAMA5, publishes /gps/fix and forwards the GGA, RMC and GSA sentences by UDP to the handheld</description>
+  <description>Reads the GNSS module on /dev/ttyAMA5, publishes /gps/fix and forwards the GGA, RMC, GSA and GSV sentences by UDP to the handheld</description>
   <maintainer email="vexown@gmail.com">blankmcu</maintainer>
   <license>TODO: License declaration</license>
 

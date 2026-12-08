@@ -2,8 +2,8 @@
 """
 GPS node: reads the u-blox NEO-M8L on /dev/ttyAMA5 (PI_SETUP.md §4) and
   1. publishes the position from each GGA sentence as sensor_msgs/NavSatFix on /gps/fix,
-  2. forwards the GGA, RMC and GSA lines with a valid checksum, unchanged, by UDP
-     to the handheld over the wfb-ng tunnel (GS_ADDR, GS_PORT),
+  2. forwards the GGA, RMC, GSA and GSV lines with a valid checksum, unchanged, by
+     UDP to the handheld over the wfb-ng tunnel (GS_ADDR, GS_PORT),
   3. logs when the fix is acquired or lost (once per change).
 
 Sources cited below:
@@ -37,12 +37,14 @@ GGA_LAT, GGA_NS, GGA_LON, GGA_EW, GGA_QUALITY, GGA_NUMSV, GGA_HDOP, GGA_ALT, GGA
     2, 3, 4, 5, 6, 7, 8, 9, 11
 # Sentences sent to the handheld for its map. GGA: position, fix quality, altitude
 # ([RD] §31.2.4.1). RMC: speed and course over ground, and the date, which GGA lacks
-# ([RD] §31.2.14.1). GSA: fix type, DOPs and the satellites used ([RD] §31.2.11.1);
-# with GGA and RMC only, FoxtrotGPS on the handheld showed 0 satellites and no HDOP
-# during a fix (2026-12-06). With several GNSS in use the module sends one GSA per
-# GNSS for each fix ([RD] §31.1.7).
+# ([RD] §31.2.14.1). GSA: fix type, DOPs and which satellites are used ([RD] §31.2.11.1).
+# GSV: satellites in view, 4 per line ([RD] §31.2.13.1). gpsd 3.22 sends its clients
+# no satellite report (SKY: satellite count, HDOP) without GSV, and marks the used ones
+# from GSA (checked by feeding a gpsd 3.22 made-up NMEA with and without GSV).
+# With several GNSS in use the module sends one GSA, and one set of GSV, per GNSS
+# for each fix ([RD] §31.1.7, §31.2.13.1).
 # The module's other sentences are not sent: nothing uses them.
-FORWARDED_SENTENCES = ('GGA', 'RMC', 'GSA')
+FORWARDED_SENTENCES = ('GGA', 'RMC', 'GSA', 'GSV')
 
 # Quality 0 = no fix [RD] §31.1.6, Position fix flags, note (2).
 GGA_QUALITY_NO_FIX = 0
