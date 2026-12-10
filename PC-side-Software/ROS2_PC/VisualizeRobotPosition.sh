@@ -5,7 +5,8 @@
 # This command defines a fixed relationship (transform) between the 'map' frame and the 'gps_link' frame,
 # which is necessary for RViz2 to correctly position data associated with the 'gps_link' frame within the 'map'.
 # The map frame is typically defined as a fixed, global coordinate frame that represents the environment your robot is operating in.
-# gps_link comes from your NavSatFix messages (frame_id) on the /gps/fix topic published by the RPi which gets it from ESP32 running the ublox GNSS module.
+# gps_link comes from your NavSatFix messages (frame_id) on the /gps/fix topic published by gps_parser_node on the RPi,
+# which reads the u-blox GNSS module wired to the RPi (PI_SETUP.md section 4).
 #
 # The following command runs the 'static_transform_publisher' node from the 'tf2_ros' package (https://wiki.ros.org/tf2_ros)
 # 'tf2_ros' is the package that provides tools for working with coordinate transforms - see more at about tf2 in ROS 2:
@@ -26,7 +27,7 @@ ros2 run tf2_ros static_transform_publisher 0 0 0 0 0 0 map gps_link &
 # The following command launches RViz2, the 3D visualization tool for ROS 2.
 # 'rviz2' is the command to start the RViz2 application.
 # The '-d' option (short for --display-config) specifies an RViz2 configuration file to load.
-# In RViz2, we use a plugin called rviz_satellite to visualize the GPS data coming in from the ESP32 (via the RPi) in a form of NavSatFix messages.
+# In RViz2, we use a plugin called rviz_satellite to visualize the GPS data coming in from the RPi in a form of NavSatFix messages.
 # Within it, we use the AerialMap display to visualize the map and the GPS data. For more information about rviz_satellite, see the official repo:
 # https://github.com/nobleo/rviz_satellite
 rviz2 -d RVizConfig/rviz_config.rviz
