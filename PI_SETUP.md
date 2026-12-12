@@ -26,7 +26,7 @@ wires go to the board's **second 40-pin header (P2)**. Its numbering is
 
    | Service | Does |
    |---|---|
-   | `pi_uart_bridge` | Xbox controller frames, the Pi's status line and draw requests (the RoArm-M3 draws a glyph, e.g. a digit, with its LED) to the ESP32 (`/dev/ttyS0`). The frames and draw requests come from the handheld over the FPV link's tunnel (UDP on `10.5.0.2:5800`, §3)|
+   | `pi_uart_bridge` | Xbox controller frames, the Pi's status line and draw requests (the robot draws a glyph, e.g. a digit, with its RoArm-M3 arm) to the ESP32 (`/dev/ttyS0`). The frames and draw requests come from the handheld over the FPV link's tunnel (UDP on `10.5.0.2:5800`, §3)|
    | `ros2_serial_nodes` | `serial_node`: text from the ESP32 to the `/uart_data` topic |
    | `ros2_imu_parser` | IMU data from `/uart_data` to `/imu/data` |
    | `ros2_gps_parser` | `gps_parser_node`: GNSS module (`/dev/ttyAMA5`) to `/gps/fix`, and its NMEA sentences by UDP to the handheld (`10.5.0.1:5801`, §4) |

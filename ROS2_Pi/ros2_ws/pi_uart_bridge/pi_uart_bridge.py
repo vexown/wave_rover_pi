@@ -13,7 +13,7 @@ this Pi. The ground station sends each frame as one UDP packet over the wfb-ng I
 on to the ESP32 unchanged, every 10 ms, and stops when frames stop arriving.
 
 Draw requests come from the ground station (wave_rover_wireless repo), on the same UDP port.
-Each one asks the RoArm-M3 to draw a glyph with its LED. Every copy that arrives is passed on at
+Each one asks the RoArm-M3 arm to draw a glyph in the air. Every copy that arrives is passed on at
 once; the ground station repeats each request so a lost packet does not lose it, and the driver
 board acts on each <seq> once (wave_rover_driver repo).
 """
