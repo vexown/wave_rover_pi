@@ -5,13 +5,20 @@ Raspberry Pi to ESP32 UART bridge.
 The only process that writes to the UART going to the wave_rover_driver board. It sends:
  - Xbox controller frames, while the ground station sends them:  S|LX:0|LY:0|...|E\n
  - a status line, once per second, always:                        $PI,<uptime_s>,<flags>*<checksum>\n
+ - a draw request line, for each draw request that arrives:       $DRAW,<seq>,<glyph>*<checksum>\n
 
 The Xbox controller is connected to the ground station (the handheld Raspberry Pi 5), not to
 this Pi. The ground station sends each frame as one UDP packet over the wfb-ng IP tunnel, every
 20 ms (wave_rover_wireless repo, control/controller_tx.py). This bridge passes the newest frame
 on to the ESP32 unchanged, every 10 ms, and stops when frames stop arriving.
+
+Draw requests come from the ground station (wave_rover_wireless repo), on the same UDP port.
+Each one asks the RoArm-M3 to draw a glyph with its LED. Every copy that arrives is passed on at
+once; the ground station repeats each request so a lost packet does not lose it, and the driver
+board acts on each <seq> once (wave_rover_driver repo).
 """
 
+import re
 import select
 import socket
 import subprocess
@@ -28,6 +35,12 @@ BAUD_RATE = 921600
 # network (e.g. the home WiFi) can send driving commands. The port is chosen by us and must
 # match controller_tx.py.
 LISTEN_ADDR = ("10.5.0.2", 5800)  # robot end of the wfb-ng tunnel (drone-wfb)
+
+# Draw request from the ground station: D|<seq>|<glyph>|E\n
+#   seq    request number, decimal (the same in every copy of one request)
+#   glyph  one printable ASCII character, e.g. a digit
+# Up to 9 digits, so the number fits the driver board's unsigned int.
+DRAW_REQUEST = re.compile(rb"D\|(\d{1,9})\|([!-~])\|E\n")
 
 # How often the newest frame is passed on to the ESP32. 10 ms, faster than frames arrive (20 ms),
 # so a lost tunnel packet does not leave a gap: the motor controller stops its motors after
@@ -133,6 +146,18 @@ def status_task(uart):
         time.sleep(STATUS_INTERVAL)
 
 
+def build_draw_line(seq, glyph):
+    """
+    Build the draw request line for the driver board: $DRAW,<seq>,<glyph>*<checksum>\n,
+    checksum as in the status line (XOR of all characters between '$' and '*', two hex digits).
+    """
+    payload = f"DRAW,{seq},{glyph}"
+    checksum = 0
+    for character in payload:
+        checksum ^= ord(character)
+    return f"${payload}*{checksum:02X}\n"
+
+
 def open_listen_socket():
     """
     Open the UDP socket on the tunnel address. Waits until that works: at boot the tunnel
@@ -143,7 +168,7 @@ def open_listen_socket():
     while True:
         try:
             sock.bind(LISTEN_ADDR)
-            print(f"Listening for controller frames on {LISTEN_ADDR[0]}:{LISTEN_ADDR[1]}", flush=True)
+            print(f"Listening for controller frames and draw requests on {LISTEN_ADDR[0]}:{LISTEN_ADDR[1]}", flush=True)
             return sock
         except OSError as e:
             if str(e) != last_error:
@@ -158,6 +183,7 @@ def main():
     2. Receive controller frames from the ground station.
     3. Every SEND_INTERVAL, pass the newest frame on to the ESP32, as long as it is not older
        than FRAME_TIMEOUT. When frames stop, send one neutral frame and then nothing.
+    4. Pass each draw request on to the ESP32 as soon as it arrives.
     """
     global controller_active
 
@@ -178,6 +204,7 @@ def main():
     frame = None            # newest valid frame from the ground station
     frame_time = 0.0        # time.monotonic() when it arrived
     next_send = time.monotonic()
+    last_draw_seq = None    # <seq> of the last draw request printed, so each is printed once
 
     while True:
         ready, _, _ = select.select([sock], [], [], max(0.0, next_send - time.monotonic()))
@@ -189,6 +216,14 @@ def main():
                 if not controller_active:
                     print("Controller frames arriving", flush=True)
                     controller_active = True
+            else:
+                draw = DRAW_REQUEST.fullmatch(data)
+                if draw:
+                    seq, glyph = int(draw.group(1)), draw.group(2).decode()
+                    uart_send(serial_port, build_draw_line(seq, glyph).encode())
+                    if seq != last_draw_seq:
+                        print(f"Draw request {seq}: glyph '{glyph}' passed on", flush=True)
+                        last_draw_seq = seq
             continue
 
         next_send += SEND_INTERVAL

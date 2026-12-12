@@ -1,5 +1,5 @@
 [Unit]
-Description=Raspberry Pi to ESP32 UART bridge (Xbox controller frames and Pi status line)
+Description=Raspberry Pi to ESP32 UART bridge (Xbox controller frames, Pi status line, draw requests)
 # Controller frames arrive over the wfb-ng tunnel; the script waits until the tunnel address exists
 After=network.target wifibroadcast@drone.service
 # Never give up retrying
